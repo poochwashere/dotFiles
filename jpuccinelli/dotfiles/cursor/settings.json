@@ -1,0 +1,7 @@
+{
+  "editor.fontSize": 14,
+  "editor.tabSize": 2,
+  "files.trimTrailingWhitespace": true,
+  "terminal.integrated.macOptionIsMeta": true,
+  "terminal.integrated.copyOnSelection": true
+}
