@@ -32,7 +32,7 @@
     taps = [ "Azure/kubelogin" ];
     # Use full formula path so brew bundle installs Azure's kubelogin (AKS credential helper)
     # gh = formula (GitHub CLI); copilot-cli = cask — do not put gh under casks
-    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" ];
+    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" ];
     casks = [
       "google-chrome"
       "docker-desktop"
@@ -253,7 +253,7 @@
         alias kk="krew"
         alias kctx="kubectx"
         alias kns="kubens"
-        alias nix-rebuild="sudo darwin-rebuild switch --flake ~/workspace/code/devops/nix/jpuccinelli"
+        alias nix-rebuild="sudo darwin-rebuild switch --flake ~/workspace/code/per_pub/dotFiles/jpuccinelli"
         alias nix-rollback="sudo darwin-rebuild switch --rollback"
         # Homebrew cask `copilot-cli` installs the binary as `copilot` (not copilot-cli)
         alias copilot-cli="copilot"
@@ -265,6 +265,7 @@
         # --- Paths ---
         export PATH="/usr/local/opt/libpq/bin:$PATH"
         export PATH="''${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
+        export PATH="$HOME/go/bin:$PATH"
         export PATH="$HOME/.cargo/bin:$PATH"
         export PATH="/Applications/Cursor.app/Contents/Resources/app/bin:$PATH"
 
