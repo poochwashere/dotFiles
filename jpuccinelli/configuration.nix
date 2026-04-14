@@ -35,6 +35,7 @@
     brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" ];
     casks = [
       "google-chrome"
+      "google-drive"
       "docker-desktop"
       "visual-studio-code"
       "iterm2"
@@ -45,7 +46,7 @@
       "bitwarden"
       "copilot-cli"
       # Quicklook Plugins
-      "suspicious-package" "apparency" "quicklookase" "qlvideo"
+      "suspicious-package" "apparency" "quicklookase" "quicklook-video"
     ];
   };
 
@@ -108,6 +109,11 @@
     sudo -u jpuccinelli /usr/bin/defaults write com.googlecode.iterm2 CopySelection -bool true
   '';
 
+  # iTerm2: disable bell noise/notifications
+  system.activationScripts.iterm2DisableBell.text = ''
+    sudo -u jpuccinelli /usr/bin/defaults write com.googlecode.iterm2 SilenceBell -bool true
+  '';
+
   system.defaults.LaunchServices.LSQuarantine = false;
 
   system.defaults.controlcenter = {
@@ -164,6 +170,7 @@
       { app = "/System/Applications/System Settings.app"; }
       { app = "/Applications/Google Chrome.app"; }
       { app = "/Applications/Visual Studio Code.app"; }
+      { app = "/Applications/Cursor.app"; }
       { app = "/Applications/Slack.app"; }
       { app = "/System/Applications/Music.app"; }
       { app = "/System/Applications/Podcasts.app"; }
@@ -187,7 +194,8 @@
 
     programs.git = {
       enable = true;
-      extraConfig.core.sshCommand = "/usr/bin/ssh";
+      settings.core.sshCommand = "/usr/bin/ssh";
+      settings.push.autoSetupRemote = true;
     };
 
     # zsh + oh-my-zsh (HM generates ~/.zshrc)
@@ -268,6 +276,7 @@
         export PATH="$HOME/go/bin:$PATH"
         export PATH="$HOME/.cargo/bin:$PATH"
         export PATH="/Applications/Cursor.app/Contents/Resources/app/bin:$PATH"
+        export PATH="$HOME/.local/bin:$PATH"
 
         # --- Conda (disable its own prompt modification; we show env ourselves) ---
         export CONDA_CHANGEPS1=false
