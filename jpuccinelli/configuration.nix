@@ -45,6 +45,9 @@
       "rectangle"
       "bitwarden"
       "copilot-cli"
+      "vlc"
+      "caude-code"
+      "expressvpn"
       # Quicklook Plugins
       "suspicious-package" "apparency" "quicklookase" "quicklook-video"
     ];
