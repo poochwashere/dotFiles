@@ -7,10 +7,19 @@
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    nix-homebrew.url = "github:zhaofengli-wip/nix-homebrew";
+    # Pin newer Homebrew than nix-homebrew default (5.0.12); required for casks
+    # using generate_completions_from_executable (e.g. copilot-cli).
+    brew-src = {
+      url = "github:Homebrew/brew/5.1.13";
+      flake = false;
+    };
+    nix-homebrew = {
+      url = "github:zhaofengli-wip/nix-homebrew";
+      inputs.brew-src.follows = "brew-src";
+    };
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager, nix-homebrew }: {
+  outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager, nix-homebrew, ... }: {
     darwinConfigurations."K3HKWFFXY3" = nix-darwin.lib.darwinSystem {
       specialArgs = { inherit self; dotfilesPath = self + "/dotfiles"; };
       modules = [

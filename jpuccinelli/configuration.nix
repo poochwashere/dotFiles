@@ -35,9 +35,11 @@
     brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" ];
     casks = [
       "google-chrome"
+      "brave-browser"
       "google-drive"
       "docker-desktop"
       "visual-studio-code"
+      "cursor"
       "iterm2"
       "expressvpn"
       "miniconda"
@@ -45,9 +47,8 @@
       "rectangle"
       "bitwarden"
       "copilot-cli"
+      "claude-code"
       "vlc"
-      "caude-code"
-      "expressvpn"
       # Quicklook Plugins
       "suspicious-package" "apparency" "quicklookase" "quicklook-video"
     ];
@@ -172,6 +173,7 @@
     persistent-apps = [
       { app = "/System/Applications/System Settings.app"; }
       { app = "/Applications/Google Chrome.app"; }
+      { app = "/Applications/Brave Browser.app"; }
       { app = "/Applications/Visual Studio Code.app"; }
       { app = "/Applications/Cursor.app"; }
       { app = "/Applications/Slack.app"; }
