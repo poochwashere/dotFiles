@@ -14,7 +14,7 @@ One rebuild sets up CLI tools, GUI apps, system preferences, dock, dotfiles, fon
 ```
 flake.nix               ← dependency pins (nixpkgs, nix-darwin, home-manager, nix-homebrew)
 configuration.nix       ← everything: packages, macOS settings, dotfiles
-dotfiles/               ← zsh, VS Code, Cursor, Terminal configs (symlinked by Home Manager)
+dotfiles/               ← zsh, VS Code, Terminal configs (symlinked by Home Manager)
 ```
 
 The flake is the entry point. It locks all dependencies to exact commits in `flake.lock` so builds are reproducible.
@@ -122,18 +122,17 @@ Use `ls /System/Applications/` and `ls /Applications/` to find the exact path an
 
 ---
 
-### Update a dotfile (zsh, VS Code, Cursor, Terminal)
+### Update a dotfile (zsh, VS Code, Terminal)
 
 Edit the file directly in `dotfiles/`:
 
 | File | Path in repo |
-|------|-------------|
+|------|-----------|
 | zsh | `nix/jpuccinelli/dotfiles/zsh/.zshrc` |
 | VS Code | `nix/jpuccinelli/dotfiles/vscode/settings.json` |
-| Cursor | `nix/jpuccinelli/dotfiles/cursor/settings.json` |
 | Terminal.app | `nix/jpuccinelli/dotfiles/terminal/com.apple.Terminal.plist` |
 
-Home Manager symlinks these into your home directory. Changes take effect on next shell open (`.zshrc`) or app restart (VS Code, Cursor).
+Home Manager symlinks these into your home directory. Changes take effect on next shell open (`.zshrc`) or app restart (VS Code).
 
 ---
 
@@ -234,8 +233,6 @@ nix/jpuccinelli/
     zsh/.zshrc
     vscode/settings.json
     vscode/keybindings.json
-    cursor/settings.json
-    cursor/keybindings.json
     terminal/com.apple.Terminal.plist
     iterm2/iTerm2-State.itermexport  ← import manually in iTerm2
 ```

@@ -39,7 +39,6 @@
       "google-drive"
       "docker-desktop"
       "visual-studio-code"
-      "cursor"
       "iterm2"
       "expressvpn"
       "miniconda"
@@ -175,7 +174,6 @@
       { app = "/Applications/Google Chrome.app"; }
       { app = "/Applications/Brave Browser.app"; }
       { app = "/Applications/Visual Studio Code.app"; }
-      { app = "/Applications/Cursor.app"; }
       { app = "/Applications/Slack.app"; }
       { app = "/System/Applications/Music.app"; }
       { app = "/System/Applications/Podcasts.app"; }
@@ -186,7 +184,7 @@
   # 5. Shell & Aesthetics (dotfile .zshrc is the single source; Nix only enables zsh)
   programs.zsh.enable = true;
 
-  # 6. Dotfiles via Home Manager (zsh, VS Code, Cursor, Terminal)
+  # 6. Dotfiles via Home Manager (zsh, VS Code, Terminal)
   home-manager.useGlobalPkgs = true;
   home-manager.backupFileExtension = "bak";
   home-manager.users.jpuccinelli = { pkgs, lib, ... }: {
@@ -280,7 +278,6 @@
         export PATH="''${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
         export PATH="$HOME/go/bin:$PATH"
         export PATH="$HOME/.cargo/bin:$PATH"
-        export PATH="/Applications/Cursor.app/Contents/Resources/app/bin:$PATH"
         export PATH="$HOME/.local/bin:$PATH"
 
         # --- Conda (disable its own prompt modification; we show env ourselves) ---
@@ -328,8 +325,6 @@
       "Library/Preferences/com.apple.Terminal.plist".source = dotfilesPath + "/terminal/com.apple.Terminal.plist";
       "Library/Application Support/Code/User/settings.json".source = dotfilesPath + "/vscode/settings.json";
       "Library/Application Support/Code/User/keybindings.json".source = dotfilesPath + "/vscode/keybindings.json";
-      "Library/Application Support/Cursor/User/settings.json".source = dotfilesPath + "/cursor/settings.json";
-      "Library/Application Support/Cursor/User/keybindings.json".source = dotfilesPath + "/cursor/keybindings.json";
     };
   };
 
