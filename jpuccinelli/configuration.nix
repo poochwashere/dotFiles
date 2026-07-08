@@ -32,10 +32,10 @@
     taps = [ "Azure/kubelogin" ];
     # Use full formula path so brew bundle installs Azure's kubelogin (AKS credential helper)
     # gh = formula (GitHub CLI); copilot-cli = cask — do not put gh under casks
-    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" ];
+    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" "opentofu" ];
     casks = [
       "google-chrome"
-      "brave-browser"
+      "firefox"
       "google-drive"
       "docker-desktop"
       "visual-studio-code"
@@ -172,7 +172,7 @@
     persistent-apps = [
       { app = "/System/Applications/System Settings.app"; }
       { app = "/Applications/Google Chrome.app"; }
-      { app = "/Applications/Brave Browser.app"; }
+      { app = "/Applications/Firefox.app"; }
       { app = "/Applications/Visual Studio Code.app"; }
       { app = "/Applications/Slack.app"; }
       { app = "/System/Applications/Music.app"; }
