@@ -8,9 +8,10 @@
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     # Pin newer Homebrew than nix-homebrew default (5.0.12); required for casks
-    # using generate_completions_from_executable (e.g. copilot-cli).
+    # using generate_completions_from_executable (e.g. copilot-cli) and newer
+    # Cask DSL stanzas (e.g. command_wrapper, uninstall_preflight_steps).
     brew-src = {
-      url = "github:Homebrew/brew/5.1.13";
+      url = "github:Homebrew/brew/6.0.15";
       flake = false;
     };
     nix-homebrew = {

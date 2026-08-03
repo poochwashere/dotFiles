@@ -5,7 +5,24 @@
       "Bash(brew list *)",
       "Bash(brew tap *)",
       "Bash(brew leaves *)",
-      "Bash(brew info *)"
+      "Bash(brew info *)",
+      "Bash(brew update *)",
+      "Bash(cd ~/workspace/code/per_pub/dotFiles/jpuccinelli && grep -A5 '\"brew-src\"' flake.lock 2>/dev/null | head -20; echo \"---nix-homebrew brew path---\"; ls -la /opt/homebrew/bin/brew; readlink -f /opt/homebrew/bin/brew 2>/dev/null)",
+      "Read(//nix/store/**)",
+      "Read(//nix/store/\\\\*/Library/Homebrew/lib/**)",
+      "Bash(grep -i \"^[0-9]*\\\\.[0-9]*\\\\.[0-9]*$\")",
+      "Read(//nix/store/0dn7qdpc8lj6n62shhf33dcxxnihxcyh-brew/Library/**)",
+      "Bash(gh auth *)",
+      "Bash(sudo darwin-rebuild switch --flake ~/workspace/code/per_pub/dotFiles/jpuccinelli)",
+      "Bash(brew --version)",
+      "Bash(curl -s https://api.github.com/repos/Homebrew/brew/releases/latest)",
+      "Bash(nix flake *)",
+      "Bash(brew trust *)",
+      "Bash(gcloud --version)",
+      "Bash(grep -RniE \"BEGIN \\(RSA|OPENSSH|EC|DSA|PGP\\) PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]+|sk-[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9-]+|-----BEGIN CERTIFICATE-----|password\\\\s*=|secret\\\\s*=|api[_-]?key|client_secret|Authorization: Bearer\" --exclude-dir=.git .)"
+    ],
+    "additionalDirectories": [
+      "/Users/jpuccinelli/workspace/code/per_pub/dotFiles/jpuccinelli"
     ]
   }
 }
