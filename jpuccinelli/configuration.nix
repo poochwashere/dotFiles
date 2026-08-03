@@ -19,7 +19,7 @@
     # Python / Node / Tools
     uv poetry pyenv nil nixpkgs-fmt
     # Kubernetes & Cloud (Pure Nix)
-    kubectl argocd argo-workflows stern kubernetes-helm kubectx krew terraform
+    kubectl argocd argo-workflows stern kubernetes-helm kubectx krew terraform google-cloud-sdk
     # kubectl plugins (nixpkgs)
     kubecolor kubectl-tree kubectl-images kubeconform popeye
   ];
@@ -32,7 +32,7 @@
     taps = [ "Azure/kubelogin" ];
     # Use full formula path so brew bundle installs Azure's kubelogin (AKS credential helper)
     # gh = formula (GitHub CLI); copilot-cli = cask — do not put gh under casks
-    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" "opentofu" ];
+    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" "opentofu" "linkerd" ];
     casks = [
       "google-chrome"
       "firefox"
@@ -49,7 +49,7 @@
       "claude-code"
       "vlc"
       # Quicklook Plugins
-      "suspicious-package" "apparency" "quicklookase" "quicklook-video"
+      "suspicious-package" "apparency" "quicklookase" "quicklook-video" "qlvideo"
     ];
   };
 
