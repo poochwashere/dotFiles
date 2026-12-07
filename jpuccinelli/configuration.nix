@@ -18,10 +18,19 @@
     git direnv ripgrep zsh fd htop jq yq wget tree nmap fzf just pure-prompt htop dig curl openssh vim
     # Python / Node / Tools
     uv poetry pyenv nil nixpkgs-fmt
+    # Rust (toolchains live in ~/.rustup; cargo-installed bins in ~/.cargo/bin)
+    rustup
     # Kubernetes & Cloud (Pure Nix)
     kubectl argocd argo-workflows stern kubernetes-helm kubectx krew terraform google-cloud-sdk
     # kubectl plugins (nixpkgs)
     kubecolor kubectl-tree kubectl-images kubeconform popeye
+    # Expose kubectx / kubens / popeye as kubectl plugins: `kubectl ctx`, `kubectl ns`, `kubectl popeye`
+    (runCommand "kubectl-plugin-aliases" { } ''
+      mkdir -p $out/bin
+      ln -s ${kubectx}/bin/kubectx $out/bin/kubectl-ctx
+      ln -s ${kubectx}/bin/kubens  $out/bin/kubectl-ns
+      ln -s ${popeye}/bin/popeye   $out/bin/kubectl-popeye
+    '')
   ];
 
   # 2. Homebrew (For GUI Apps)
@@ -29,10 +38,15 @@
   homebrew = {
     enable = true;
     onActivation.cleanup = "zap"; # Removes anything not in this list
-    taps = [ "Azure/kubelogin" ];
+    taps = [ "Azure/kubelogin" "derailed/k9s" "nvidia/openshell" ];
     # Use full formula path so brew bundle installs Azure's kubelogin (AKS credential helper)
     # gh = formula (GitHub CLI); copilot-cli = cask — do not put gh under casks
-    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" "opentofu" "linkerd" ];
+    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" "opentofu" "linkerd"
+      # k8sgpt backs the local MCP server (LaunchAgent local.k8sgpt.mcp); egctl = Envoy Gateway CLI
+      "k8sgpt" "egctl" "derailed/k9s/k9s"
+      # OpenShell gateway used by NemoClaw (brew service homebrew.mxcl.openshell, listens on :8080)
+      { name = "nvidia/openshell/openshell"; start_service = true; }
+    ];
     casks = [
       "google-chrome"
       "firefox"
@@ -47,11 +61,26 @@
       "bitwarden"
       "copilot-cli"
       "claude-code"
+      "claude"
+      "microsoft-azure-storage-explorer"
+      # Ollama.app's own server (127.0.0.1:11434) backs Squirt's memory_search embeddings
+      # (nomic-embed-text via host.docker.internal). Never also run `ollama serve`.
+      "ollama-app"
+      "qflipper"
       "vlc"
       # Quicklook Plugins
       "suspicious-package" "apparency" "quicklookase" "quicklook-video" "qlvideo"
     ];
   };
+
+  # Homebrew 6 refuses formulae from untrusted third-party taps; trust ours before `brew bundle`.
+  # extraActivation is one of the hook names nix-darwin actually runs (custom names are ignored).
+  system.activationScripts.extraActivation.text = ''
+    if [ -x /opt/homebrew/bin/brew ]; then
+      sudo --user=jpuccinelli --set-home /opt/homebrew/bin/brew trust --tap azure/kubelogin >/dev/null 2>&1 || true
+      sudo --user=jpuccinelli --set-home /opt/homebrew/bin/brew trust --formula derailed/k9s/k9s nvidia/openshell/openshell >/dev/null 2>&1 || true
+    fi
+  '';
 
   # 3. Fonts (Required for Pure prompt icons)
   fonts.packages = [ pkgs.nerd-fonts.meslo-lg ];
@@ -78,44 +107,24 @@
     TrackpadThreeFingerDrag = true;
     TrackpadThreeFingerHorizSwipeGesture = 0;
     TrackpadFourFingerHorizSwipeGesture = 2;
+    # nix-darwin writes trackpad keys to both the built-in and Bluetooth trackpad domains
+    Dragging = false;  # tap-to-drag off (three-finger drag instead)
   };
 
-  # kubectl plugins not in nixpkgs — install via krew at build time (flame has no darwin/arm64)
-  system.activationScripts.krewPlugins.text = ''
-    sudo -u jpuccinelli /run/current-system/sw/bin/krew install ai deprecations 2>/dev/null || true
-  '';
+  # nix-darwin only runs its named hooks (preActivation / extraActivation / postActivation);
+  # custom names like system.activationScripts.foo are silently ignored.
+  system.activationScripts.postActivation.text = ''
+    # kubectl plugins not in nixpkgs — install via krew (flame has no darwin/arm64)
+    sudo --user=jpuccinelli --set-home ${pkgs.krew}/bin/krew install ai deprecations cert-manager ktop kubetail neat node-shell resource-capacity view-secret >/dev/null 2>&1 || true
 
-  # kubectl plugin symlinks (Nix installs some plugins under different names)
-  system.activationScripts.kubectlPlugins.text = ''
-    ln -sf /run/current-system/sw/bin/kubectx     /run/current-system/sw/bin/kubectl-ctx    2>/dev/null || true
-    ln -sf /run/current-system/sw/bin/kubens       /run/current-system/sw/bin/kubectl-ns     2>/dev/null || true
-    ln -sf /run/current-system/sw/bin/kubectl-tree /run/current-system/sw/bin/kubectl-tree   2>/dev/null || true
-    ln -sf /run/current-system/sw/bin/popeye       /run/current-system/sw/bin/kubectl-popeye 2>/dev/null || true
-  '';
-
-  # Three-finger drag requires both trackpad domains on modern macOS
-  system.activationScripts.threeFingerDrag.text = ''
-    /usr/bin/defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool true
-    /usr/bin/defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadThreeFingerDrag -bool true
-    /usr/bin/defaults write com.apple.AppleMultitouchTrackpad Dragging -bool false
-    /usr/bin/defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad Dragging -bool false
-  '';
-
-  # Enable macOS locate: load daemon (weekly Sat 03:15) and build DB at rebuild
-  system.activationScripts.locate.text = ''
+    # macOS locate: enable the weekly updatedb daemon (Sat 03:15); build the DB now only if missing
     launchctl load -w /System/Library/LaunchDaemons/com.apple.locate.plist 2>/dev/null || true
-    /usr/libexec/locate.updatedb
+    [ -s /var/db/locate.database ] || /usr/libexec/locate.updatedb
   '';
 
-  # iTerm2: copy on selection (select text → auto-copied to clipboard)
-  system.activationScripts.iterm2CopyOnSelect.text = ''
-    sudo -u jpuccinelli /usr/bin/defaults write com.googlecode.iterm2 CopySelection -bool true
-  '';
-
-  # iTerm2: disable bell noise/notifications
-  system.activationScripts.iterm2DisableBell.text = ''
-    sudo -u jpuccinelli /usr/bin/defaults write com.googlecode.iterm2 SilenceBell -bool true
-  '';
+  # iTerm2: copy on selection (select text → auto-copied to clipboard).
+  # Bell silencing is per-profile in iTerm2 ("Silence Bell", already on in the Default profile).
+  system.defaults.CustomUserPreferences."com.googlecode.iterm2".CopySelection = true;
 
   system.defaults.LaunchServices.LSQuarantine = false;
 
@@ -177,7 +186,7 @@
       { app = "/Applications/Slack.app"; }
       { app = "/System/Applications/Music.app"; }
       { app = "/System/Applications/Podcasts.app"; }
-      { app = "/Applications/iTerm 2.app"; }
+      { app = "/Applications/iTerm.app"; }  # the iterm2 cask installs iTerm.app
     ];
   };
 
@@ -197,8 +206,44 @@
 
     programs.git = {
       enable = true;
+      settings.user.name = "Jeff Puccinelli";
+      settings.user.email = "jpuccinelli@mulliganfunding.com";
+      settings.init.defaultBranch = "main";
       settings.core.sshCommand = "/usr/bin/ssh";
       settings.push.autoSetupRemote = true;
+      # Written to ~/.config/git/ignore (git's default excludes file; replaces ~/.gitignore_global)
+      ignores = [ ".claude/" ];
+    };
+
+    # Restarts the Squirt NemoClaw gateway when it drops (script lives in the squirt repo)
+    launchd.agents.squirt-gateway-autoheal = {
+      enable = true;
+      config = {
+        Label = "com.mulliganfunding.squirt-gateway-autoheal";
+        ProgramArguments = [ "/bin/bash" "/Users/jpuccinelli/workspace/code/squirt/nemo_scripts/squirt-gateway-autoheal.sh" ];
+        StartInterval = 120;
+        RunAtLoad = true;
+        StandardOutPath = "/Users/jpuccinelli/.local/state/nemoclaw/squirt-autoheal/launchd.out";
+        StandardErrorPath = "/Users/jpuccinelli/.local/state/nemoclaw/squirt-autoheal/launchd.err";
+        ProcessType = "Background";
+      };
+    };
+
+    # k8sgpt MCP server on 127.0.0.1:8089 (registered with Claude Code at user scope)
+    # PATH must include /opt/homebrew/bin so the kubeconfig exec plugin (kubelogin) resolves
+    # --port 18080 moves k8sgpt's own server off its default :8080, which the openshell gateway holds
+    launchd.agents.k8sgpt-mcp = {
+      enable = true;
+      config = {
+        Label = "local.k8sgpt.mcp";
+        ProgramArguments = [ "/opt/homebrew/bin/k8sgpt" "serve" "--mcp" "--mcp-http" "--mcp-port" "8089" "--port" "18080" ];
+        EnvironmentVariables.PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+        WorkingDirectory = "/Users/jpuccinelli";
+        RunAtLoad = true;
+        KeepAlive = true;
+        StandardOutPath = "/Users/jpuccinelli/Library/Logs/k8sgpt-mcp-launchagent.log";
+        StandardErrorPath = "/Users/jpuccinelli/Library/Logs/k8sgpt-mcp-launchagent.log";
+      };
     };
 
     # zsh + oh-my-zsh (HM generates ~/.zshrc)
@@ -318,6 +363,19 @@
           PYENV_VERSION=""
           conda activate "$1"
         }
+
+        # Claude Code through the local AI gateway (+ OTEL). Plain `claude` goes direct.
+        # Falls back to direct if nothing is listening on the gateway port.
+        claude-gw() {
+          local gw_settings="$HOME/.claude/gateway-settings.json"
+          local code=$(curl -s -m 2 -o /dev/null -w '%{http_code}' http://localhost:9086/llm/anthropic)
+          if [[ "$code" == 000 ]]; then
+            print -u2 "claude-gw: gateway :9086 unreachable, using direct API"
+            claude "$@"
+          else
+            env -u ANTHROPIC_AUTH_TOKEN claude --settings "$gw_settings" "$@"
+          fi
+        }
       '';
     };
 
@@ -325,6 +383,9 @@
       "Library/Preferences/com.apple.Terminal.plist".source = dotfilesPath + "/terminal/com.apple.Terminal.plist";
       "Library/Application Support/Code/User/settings.json".source = dotfilesPath + "/vscode/settings.json";
       "Library/Application Support/Code/User/keybindings.json".source = dotfilesPath + "/vscode/keybindings.json";
+      # Opt-in gateway env for Claude Code, used by `claude-gw` (kept out of ~/.claude/settings.json)
+      ".claude/gateway-settings.json".source = dotfilesPath + "/claude/gateway-settings.json";
+      ".vimrc".text = "set mouse=a\n";
     };
   };
 
