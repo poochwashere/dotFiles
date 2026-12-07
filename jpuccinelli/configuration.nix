@@ -363,19 +363,6 @@
           PYENV_VERSION=""
           conda activate "$1"
         }
-
-        # Claude Code through the local AI gateway (+ OTEL). Plain `claude` goes direct.
-        # Falls back to direct if nothing is listening on the gateway port.
-        claude-gw() {
-          local gw_settings="$HOME/.claude/gateway-settings.json"
-          local code=$(curl -s -m 2 -o /dev/null -w '%{http_code}' http://localhost:9086/llm/anthropic)
-          if [[ "$code" == 000 ]]; then
-            print -u2 "claude-gw: gateway :9086 unreachable, using direct API"
-            claude "$@"
-          else
-            env -u ANTHROPIC_AUTH_TOKEN claude --settings "$gw_settings" "$@"
-          fi
-        }
       '';
     };
 
@@ -383,8 +370,6 @@
       "Library/Preferences/com.apple.Terminal.plist".source = dotfilesPath + "/terminal/com.apple.Terminal.plist";
       "Library/Application Support/Code/User/settings.json".source = dotfilesPath + "/vscode/settings.json";
       "Library/Application Support/Code/User/keybindings.json".source = dotfilesPath + "/vscode/keybindings.json";
-      # Opt-in gateway env for Claude Code, used by `claude-gw` (kept out of ~/.claude/settings.json)
-      ".claude/gateway-settings.json".source = dotfilesPath + "/claude/gateway-settings.json";
       ".vimrc".text = "set mouse=a\n";
     };
   };
