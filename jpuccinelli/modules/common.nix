@@ -1,13 +1,14 @@
-{ pkgs, dotfilesPath, ... }: {
-
+# Shared by every Mac (work and personal). Host-specific additions live in
+# hosts/<name>.nix; list options (packages, brews, casks, zsh init) merge.
+{ pkgs, dotfilesPath, username, configName, ... }: {
 
   # Primary user (required by recent nix-darwin for user-specific settings)
-  system.primaryUser = "jpuccinelli";
+  system.primaryUser = username;
 
   # Required by Home Manager to resolve home.username / home.homeDirectory
-  users.users.jpuccinelli = {
-    name = "jpuccinelli";
-    home = "/Users/jpuccinelli";
+  users.users.${username} = {
+    name = username;
+    home = "/Users/${username}";
   };
   nix.enable = false;
   nixpkgs.config.allowUnfree = true;
@@ -21,7 +22,7 @@
     # Rust (toolchains live in ~/.rustup; cargo-installed bins in ~/.cargo/bin)
     rustup
     # Kubernetes & Cloud (Pure Nix)
-    kubectl argocd argo-workflows stern kubernetes-helm kubectx krew terraform google-cloud-sdk
+    kubectl stern kubernetes-helm kubectx krew terraform
     # kubectl plugins (nixpkgs)
     kubecolor kubectl-tree kubectl-images kubeconform popeye
     # Expose kubectx / kubens / popeye as kubectl plugins: `kubectl ctx`, `kubectl ns`, `kubectl popeye`
@@ -38,33 +39,23 @@
   homebrew = {
     enable = true;
     onActivation.cleanup = "zap"; # Removes anything not in this list
-    taps = [ "Azure/kubelogin" "derailed/k9s" "nvidia/openshell" ];
-    # Use full formula path so brew bundle installs Azure's kubelogin (AKS credential helper)
-    # gh = formula (GitHub CLI); copilot-cli = cask — do not put gh under casks
-    brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" "opentofu" "linkerd"
-      # egctl = Envoy Gateway CLI
-      "k8sgpt" "egctl" "derailed/k9s/k9s"
-      # OpenShell gateway used by NemoClaw (brew service homebrew.mxcl.openshell, listens on :8080)
-      { name = "nvidia/openshell/openshell"; start_service = true; }
-    ];
+    taps = [ "derailed/k9s" ];
+    # gh = formula (GitHub CLI) — do not put gh under casks
+    brews = [ "node" "openssl" "kube-ps1" "gh" "go" "opentofu" "derailed/k9s/k9s" ];
     casks = [
       "google-chrome"
       "firefox"
-      "google-drive"
       "docker-desktop"
       "visual-studio-code"
       "iterm2"
       "expressvpn"
       "miniconda"
-      "slack"
       "rectangle"
       "bitwarden"
-      "copilot-cli"
       "claude-code"
       "claude"
-      "microsoft-azure-storage-explorer"
-      # Ollama.app's own server (127.0.0.1:11434) backs Squirt's memory_search embeddings
-      # (nomic-embed-text via host.docker.internal). Never also run `ollama serve`.
+      # Ollama.app runs its own server on 127.0.0.1:11434 (on work, it backs Squirt's
+      # memory_search embeddings). Never also run `ollama serve`.
       "ollama-app"
       "qflipper"
       "vlc"
@@ -75,10 +66,10 @@
 
   # Homebrew 6 refuses formulae from untrusted third-party taps; trust ours before `brew bundle`.
   # extraActivation is one of the hook names nix-darwin actually runs (custom names are ignored).
+  # Host modules append their own trust lines (the option is lines-typed, so they merge).
   system.activationScripts.extraActivation.text = ''
     if [ -x /opt/homebrew/bin/brew ]; then
-      sudo --user=jpuccinelli --set-home /opt/homebrew/bin/brew trust --tap azure/kubelogin >/dev/null 2>&1 || true
-      sudo --user=jpuccinelli --set-home /opt/homebrew/bin/brew trust --formula derailed/k9s/k9s nvidia/openshell/openshell >/dev/null 2>&1 || true
+      sudo --user=${username} --set-home /opt/homebrew/bin/brew trust --formula derailed/k9s/k9s >/dev/null 2>&1 || true
     fi
   '';
 
@@ -115,7 +106,7 @@
   # custom names like system.activationScripts.foo are silently ignored.
   system.activationScripts.postActivation.text = ''
     # kubectl plugins not in nixpkgs — install via krew (flame has no darwin/arm64)
-    sudo --user=jpuccinelli --set-home ${pkgs.krew}/bin/krew install ai deprecations cert-manager ktop kubetail neat node-shell resource-capacity view-secret >/dev/null 2>&1 || true
+    sudo --user=${username} --set-home ${pkgs.krew}/bin/krew install ai deprecations cert-manager ktop kubetail neat node-shell resource-capacity view-secret >/dev/null 2>&1 || true
 
     # macOS locate: enable the weekly updatedb daemon (Sat 03:15); build the DB now only if missing
     launchctl load -w /System/Library/LaunchDaemons/com.apple.locate.plist 2>/dev/null || true
@@ -178,16 +169,7 @@
     enable-spring-load-actions-on-all-items = true;
     #lock on the top left hot corner
     wvous-tl-corner = 13;
-    persistent-apps = [
-      { app = "/System/Applications/System Settings.app"; }
-      { app = "/Applications/Google Chrome.app"; }
-      { app = "/Applications/Firefox.app"; }
-      { app = "/Applications/Visual Studio Code.app"; }
-      { app = "/Applications/Slack.app"; }
-      { app = "/System/Applications/Music.app"; }
-      { app = "/System/Applications/Podcasts.app"; }
-      { app = "/Applications/iTerm.app"; }  # the iterm2 cask installs iTerm.app
-    ];
+    # persistent-apps is set per host: list order is dock order, so it doesn't merge well.
   };
 
   # 5. Shell & Aesthetics (dotfile .zshrc is the single source; Nix only enables zsh)
@@ -196,37 +178,23 @@
   # 6. Dotfiles via Home Manager (zsh, VS Code, Terminal)
   home-manager.useGlobalPkgs = true;
   home-manager.backupFileExtension = "bak";
-  home-manager.users.jpuccinelli = { pkgs, lib, ... }: {
-    home.username = "jpuccinelli";
-    home.homeDirectory = "/Users/jpuccinelli";
+  home-manager.users.${username} = { pkgs, lib, ... }: {
+    home.username = username;
+    home.homeDirectory = "/Users/${username}";
     home.stateVersion = "24.11";
 
     # Export ZSH to nix store path (Home Manager omits this; required for oh-my-zsh)
     home.sessionVariables.ZSH = "${pkgs.oh-my-zsh}/share/oh-my-zsh";
 
+    # user.email is set per host
     programs.git = {
       enable = true;
       settings.user.name = "Jeff Puccinelli";
-      settings.user.email = "jpuccinelli@mulliganfunding.com";
       settings.init.defaultBranch = "main";
       settings.core.sshCommand = "/usr/bin/ssh";
       settings.push.autoSetupRemote = true;
       # Written to ~/.config/git/ignore (git's default excludes file; replaces ~/.gitignore_global)
       ignores = [ ".claude/" ];
-    };
-
-    # Restarts the Squirt NemoClaw gateway when it drops (script lives in the squirt repo)
-    launchd.agents.squirt-gateway-autoheal = {
-      enable = true;
-      config = {
-        Label = "com.mulliganfunding.squirt-gateway-autoheal";
-        ProgramArguments = [ "/bin/bash" "/Users/jpuccinelli/workspace/code/squirt/nemo_scripts/squirt-gateway-autoheal.sh" ];
-        StartInterval = 120;
-        RunAtLoad = true;
-        StandardOutPath = "/Users/jpuccinelli/.local/state/nemoclaw/squirt-autoheal/launchd.out";
-        StandardErrorPath = "/Users/jpuccinelli/.local/state/nemoclaw/squirt-autoheal/launchd.err";
-        ProcessType = "Background";
-      };
     };
 
     # zsh + oh-my-zsh (HM generates ~/.zshrc)
@@ -292,10 +260,9 @@
         alias kk="krew"
         alias kctx="kubectx"
         alias kns="kubens"
-        alias nix-rebuild="sudo darwin-rebuild switch --flake ~/workspace/code/per_pub/dotFiles/jpuccinelli"
+        # Names the flake output explicitly, so it works whatever the Mac's hostname is
+        alias nix-rebuild="sudo darwin-rebuild switch --flake ~/workspace/code/per_pub/dotFiles/jpuccinelli#${configName}"
         alias nix-rollback="sudo darwin-rebuild switch --rollback"
-        # Homebrew cask `copilot-cli` installs the binary as `copilot` (not copilot-cli)
-        alias copilot-cli="copilot"
 
         # --- Kubectl completion ---
         source <(kubectl completion zsh 2>/dev/null) || true
@@ -331,17 +298,6 @@
         [[ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ]] && . "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"
 
         # --- Functions ---
-        function get-app-permissions {
-          if (( $# == 1 )); then
-            for env in dev stg prod; do
-              principalId=$(az identity show --name ''${env}-$1-workload-identity -g ''${env}-mfcloud-internal-rg 2>/dev/null | jq -r .principalId)
-              echo "*---  ''${env}     ---*"
-              echo "''${env}-$1-workload-identity Principal ID:" $principalId
-              az role assignment list --all --assignee $principalId 2>/dev/null | jq ".[] | {name: .roleDefinitionName, scope: .scope}"
-            done
-          fi
-        }
-
         conda_activate() {
           PYENV_VERSION=""
           conda activate "$1"

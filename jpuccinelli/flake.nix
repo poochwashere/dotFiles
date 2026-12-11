@@ -20,21 +20,38 @@
     };
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager, nix-homebrew, ... }: {
-    darwinConfigurations."K3HKWFFXY3" = nix-darwin.lib.darwinSystem {
-      specialArgs = { inherit self; dotfilesPath = self + "/dotfiles"; };
-      modules = [
-        ./configuration.nix
-        home-manager.darwinModules.home-manager
-        nix-homebrew.darwinModules.nix-homebrew
-        {
-          nix-homebrew = {
-            enable = true;
-            user = "jpuccinelli";
-            autoMigrate = true;
-          };
-        }
-      ];
+  outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager, nix-homebrew, ... }:
+    let
+      # configName is the flake output name; the nix-rebuild alias switches to it explicitly.
+      mkDarwin = { configName, username, hostModule }: nix-darwin.lib.darwinSystem {
+        specialArgs = { inherit self username configName; dotfilesPath = self + "/dotfiles"; };
+        modules = [
+          ./modules/common.nix
+          hostModule
+          home-manager.darwinModules.home-manager
+          nix-homebrew.darwinModules.nix-homebrew
+          {
+            nix-homebrew = {
+              enable = true;
+              user = username;
+              autoMigrate = true;
+            };
+          }
+        ];
+      };
+    in {
+      # Work Mac: output name is its hostname, so `make switch` finds it
+      darwinConfigurations."K3HKWFFXY3" = mkDarwin {
+        configName = "K3HKWFFXY3";
+        username = "jpuccinelli";
+        hostModule = ./hosts/work.nix;
+      };
+
+      # Personal Mac: first build with `nix run nix-darwin -- switch --flake .#personal`
+      darwinConfigurations."personal" = mkDarwin {
+        configName = "personal";
+        username = throw "set the personal Mac's username in flake.nix";  # TODO: output of `whoami`
+        hostModule = ./hosts/personal.nix;
+      };
     };
-  };
 }
