@@ -42,7 +42,7 @@
     # Use full formula path so brew bundle installs Azure's kubelogin (AKS credential helper)
     # gh = formula (GitHub CLI); copilot-cli = cask — do not put gh under casks
     brews = [ "azure-cli" "node" "openssl" "kube-ps1" "Azure/kubelogin/kubelogin" "gh" "go" "calicoctl" "opentofu" "linkerd"
-      # k8sgpt backs the local MCP server (LaunchAgent local.k8sgpt.mcp); egctl = Envoy Gateway CLI
+      # egctl = Envoy Gateway CLI
       "k8sgpt" "egctl" "derailed/k9s/k9s"
       # OpenShell gateway used by NemoClaw (brew service homebrew.mxcl.openshell, listens on :8080)
       { name = "nvidia/openshell/openshell"; start_service = true; }
@@ -226,23 +226,6 @@
         StandardOutPath = "/Users/jpuccinelli/.local/state/nemoclaw/squirt-autoheal/launchd.out";
         StandardErrorPath = "/Users/jpuccinelli/.local/state/nemoclaw/squirt-autoheal/launchd.err";
         ProcessType = "Background";
-      };
-    };
-
-    # k8sgpt MCP server on 127.0.0.1:8089 (registered with Claude Code at user scope)
-    # PATH must include /opt/homebrew/bin so the kubeconfig exec plugin (kubelogin) resolves
-    # --port 18080 moves k8sgpt's own server off its default :8080, which the openshell gateway holds
-    launchd.agents.k8sgpt-mcp = {
-      enable = true;
-      config = {
-        Label = "local.k8sgpt.mcp";
-        ProgramArguments = [ "/opt/homebrew/bin/k8sgpt" "serve" "--mcp" "--mcp-http" "--mcp-port" "8089" "--port" "18080" ];
-        EnvironmentVariables.PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
-        WorkingDirectory = "/Users/jpuccinelli";
-        RunAtLoad = true;
-        KeepAlive = true;
-        StandardOutPath = "/Users/jpuccinelli/Library/Logs/k8sgpt-mcp-launchagent.log";
-        StandardErrorPath = "/Users/jpuccinelli/Library/Logs/k8sgpt-mcp-launchagent.log";
       };
     };
 
