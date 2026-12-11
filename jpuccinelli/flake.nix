@@ -22,9 +22,10 @@
 
   outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager, nix-homebrew, ... }:
     let
-      # configName is the flake output name; the nix-rebuild alias switches to it explicitly.
-      mkDarwin = { configName, username, hostModule }: nix-darwin.lib.darwinSystem {
-        specialArgs = { inherit self username configName; dotfilesPath = self + "/dotfiles"; };
+      # configName is the flake output name and flakeDir where this repo's flake is cloned
+      # on that Mac; the nix-rebuild alias uses both.
+      mkDarwin = { configName, username, flakeDir, hostModule }: nix-darwin.lib.darwinSystem {
+        specialArgs = { inherit self username configName flakeDir; dotfilesPath = self + "/dotfiles"; };
         modules = [
           ./modules/common.nix
           hostModule
@@ -44,6 +45,7 @@
       darwinConfigurations."K3HKWFFXY3" = mkDarwin {
         configName = "K3HKWFFXY3";
         username = "jpuccinelli";
+        flakeDir = "~/workspace/code/per_pub/dotFiles/jpuccinelli";
         hostModule = ./hosts/work.nix;
       };
 
@@ -51,6 +53,7 @@
       darwinConfigurations."personal" = mkDarwin {
         configName = "personal";
         username = "pooch";
+        flakeDir = "~/workspace/code/dotFiles/jpuccinelli";
         hostModule = ./hosts/personal.nix;
       };
     };

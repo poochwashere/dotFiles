@@ -1,6 +1,6 @@
 # Shared by every Mac (work and personal). Host-specific additions live in
 # hosts/<name>.nix; list options (packages, brews, casks, zsh init) merge.
-{ pkgs, dotfilesPath, username, configName, ... }: {
+{ pkgs, lib, dotfilesPath, username, configName, flakeDir, ... }: {
 
   # Primary user (required by recent nix-darwin for user-specific settings)
   system.primaryUser = username;
@@ -64,11 +64,14 @@
     ];
   };
 
-  # Homebrew 6 refuses formulae from untrusted third-party taps; trust ours before `brew bundle`.
-  # extraActivation is one of the hook names nix-darwin actually runs (custom names are ignored).
-  # Host modules append their own trust lines (the option is lines-typed, so they merge).
-  system.activationScripts.extraActivation.text = ''
+  # Homebrew 6 refuses formulae from untrusted third-party taps, so tap and trust ours
+  # before `brew bundle`. This must run inside the homebrew activation step: mkOrder 750
+  # lands after nix-homebrew's prefix setup (mkBefore = 500), which installs brew on a
+  # fresh Mac, and before nix-darwin's bundle (default 1000). extraActivation runs too
+  # early: brew doesn't exist yet on a first build. Hosts add their own taps the same way.
+  system.activationScripts.homebrew.text = lib.mkOrder 750 ''
     if [ -x /opt/homebrew/bin/brew ]; then
+      sudo --user=${username} --set-home /opt/homebrew/bin/brew tap derailed/k9s >/dev/null 2>&1 || true
       sudo --user=${username} --set-home /opt/homebrew/bin/brew trust --formula derailed/k9s/k9s >/dev/null 2>&1 || true
     fi
   '';
@@ -108,9 +111,13 @@
     # kubectl plugins not in nixpkgs — install via krew (flame has no darwin/arm64)
     sudo --user=${username} --set-home ${pkgs.krew}/bin/krew install ai deprecations cert-manager ktop kubetail neat node-shell resource-capacity view-secret >/dev/null 2>&1 || true
 
-    # macOS locate: enable the weekly updatedb daemon (Sat 03:15); build the DB now only if missing
+    # macOS locate: enable the weekly updatedb daemon (Sat 03:15); build the DB now only if missing.
+    # updatedb needs macOS's BSD mktemp (activation's PATH has GNU's) and takes minutes on a
+    # fresh disk, so run it with the system PATH in the background; activation runs under set -e.
     launchctl load -w /System/Library/LaunchDaemons/com.apple.locate.plist 2>/dev/null || true
-    [ -s /var/db/locate.database ] || /usr/libexec/locate.updatedb
+    if [ ! -s /var/db/locate.database ]; then
+      (PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/libexec/locate.updatedb >/dev/null 2>&1 &) || true
+    fi
   '';
 
   # iTerm2: copy on selection (select text → auto-copied to clipboard).
@@ -261,7 +268,7 @@
         alias kctx="kubectx"
         alias kns="kubens"
         # Names the flake output explicitly, so it works whatever the Mac's hostname is
-        alias nix-rebuild="sudo darwin-rebuild switch --flake ~/workspace/code/per_pub/dotFiles/jpuccinelli#${configName}"
+        alias nix-rebuild="sudo darwin-rebuild switch --flake ${flakeDir}#${configName}"
         alias nix-rollback="sudo darwin-rebuild switch --rollback"
 
         # --- Kubectl completion ---

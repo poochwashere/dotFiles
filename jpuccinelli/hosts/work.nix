@@ -1,5 +1,5 @@
 # Work Mac (Mulligan Funding): corporate tooling layered on modules/common.nix.
-{ pkgs, username, ... }: {
+{ pkgs, lib, username, ... }: {
 
   environment.systemPackages = with pkgs; [
     argocd argo-workflows google-cloud-sdk
@@ -22,8 +22,11 @@
     ];
   };
 
-  system.activationScripts.extraActivation.text = ''
+  # Tap + trust before `brew bundle` (see the note in modules/common.nix)
+  system.activationScripts.homebrew.text = lib.mkOrder 750 ''
     if [ -x /opt/homebrew/bin/brew ]; then
+      sudo --user=${username} --set-home /opt/homebrew/bin/brew tap Azure/kubelogin >/dev/null 2>&1 || true
+      sudo --user=${username} --set-home /opt/homebrew/bin/brew tap nvidia/openshell >/dev/null 2>&1 || true
       sudo --user=${username} --set-home /opt/homebrew/bin/brew trust --tap azure/kubelogin >/dev/null 2>&1 || true
       sudo --user=${username} --set-home /opt/homebrew/bin/brew trust --formula nvidia/openshell/openshell >/dev/null 2>&1 || true
     fi
