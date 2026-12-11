@@ -50,7 +50,7 @@
       # Personal Mac: first build with `nix run nix-darwin -- switch --flake .#personal`
       darwinConfigurations."personal" = mkDarwin {
         configName = "personal";
-        username = throw "set the personal Mac's username in flake.nix";  # TODO: output of `whoami`
+        username = "pooch";
         hostModule = ./hosts/personal.nix;
       };
     };

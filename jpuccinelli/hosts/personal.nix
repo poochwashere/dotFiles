@@ -12,7 +12,6 @@
   ];
 
   home-manager.users.${username} = {
-    # TODO: personal git email
-    programs.git.settings.user.email = throw "set the personal git email in hosts/personal.nix";
+    programs.git.settings.user.email = "lamemail@gmail.com";
   };
 }
